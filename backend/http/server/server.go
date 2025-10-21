@@ -1,6 +1,7 @@
 package server
 
 import (
+	"log"
 	"net/http"
 	"os"
 
@@ -10,14 +11,21 @@ import (
 )
 
 type Server struct {
-	router *gin.Engine
-	db     *gorm.DB
+	router      *gin.Engine
+	db          *gorm.DB
+	frontendURL string
 }
 
 func New(db *gorm.DB) *Server {
+	frontendURL := os.Getenv("FRONTEND_URL")
+	if frontendURL == "" {
+		log.Fatal("FRONTEND_URL environment variable is required")
+	}
+
 	s := &Server{
-		router: gin.Default(),
-		db:     db,
+		router:      gin.Default(),
+		db:          db,
+		frontendURL: frontendURL,
 	}
 
 	s.setupMiddleware()
@@ -27,9 +35,8 @@ func New(db *gorm.DB) *Server {
 }
 
 func (s *Server) setupMiddleware() {
-	// CORS middleware
 	s.router.Use(func(c *gin.Context) {
-		c.Writer.Header().Set("Access-Control-Allow-Origin", os.Getenv("FRONTEND_URL"))
+		c.Writer.Header().Set("Access-Control-Allow-Origin", s.frontendURL)
 		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With")
 		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE")
